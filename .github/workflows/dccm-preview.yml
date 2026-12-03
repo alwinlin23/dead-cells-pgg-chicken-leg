@@ -1,0 +1,46 @@
+name: Verify DCCM preview on Windows
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Expand submitted source and fetch official DCCM 35.16.3
+        shell: pwsh
+        run: |
+          Expand-Archive PGG-Chicken-Leg-DCCM-source.zip source
+          $zip = Join-Path $env:RUNNER_TEMP 'win-x64.zip'
+          $core = Join-Path $env:RUNNER_TEMP 'coremod'
+          Invoke-WebRequest 'https://github.com/dead-cells-core-modding/core/releases/download/v35.16.3/win-x64.zip' -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne '6383fc102d79f180623232be5d40181c9badcb4953b801db563ccf1a4c47daa7') { throw 'DCCM checksum mismatch' }
+          Expand-Archive $zip $core
+          "DCCM_MDK_ROOT=$core/core/mdk" >> $env:GITHUB_ENV
+          "DCCM_ROOT=$core/" >> $env:GITHUB_ENV
+          "DEAD_CELLS_GAME_PATH=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
+      - name: Build with the released SDK and MDK
+        working-directory: source
+        shell: pwsh
+        run: |
+          python dccm/ProgressionData.py --check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet restore dccm/PggChickenLeg.csproj --source "$env:DCCM_MDK_ROOT/packages"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet build dccm/PggChickenLeg.csproj -c Release --no-restore
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python dccm/package.py dccm/bin/Release/net11.0/output/PggChickenLeg dist/PGG-Chicken-Leg-DCCM.zip
+      - name: Boot the packaged mod in the real Windows HashLink VM
+        working-directory: source
+        shell: pwsh
+        run: |
+          $boot = Join-Path $env:RUNNER_TEMP 'hlboot-opengl-steam.dat'
+          Invoke-WebRequest 'https://raw.githubusercontent.com/dead-cells-core-modding/core/v35.16.3/hlboots/hlboot-opengl-steam.dat' -OutFile $boot
+          python dccm/test-runtime/smoke.py --core "$env:DCCM_ROOT" --hlboot $boot --mod dccm/bin/Release/net11.0/output/PggChickenLeg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PGG-Chicken-Leg-DCCM
+          path: source/dist/PGG-Chicken-Leg-DCCM.zip
