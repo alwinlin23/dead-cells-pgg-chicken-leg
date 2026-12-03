@@ -1,5 +1,7 @@
 # PGG的鸡腿
 
+**Steam Deck / Windows**　下载 `PGG-Chicken-Leg-DCCM.zip`。已装好 DCCM 的玩家，把 `PggChickenLeg` 解压到游戏目录的 `coremod/mods/`，重启并开普通新局。Steam Deck 首次需要启用 Proton 并安装 DCCM。[下载试玩版和中英文安装说明 / Download and Steam Deck setup](https://github.com/alwinlin23/dead-cells-pgg-chicken-leg/releases/tag/dccm-v1.0.0-preview.1)
+
 囚者牢房今天加餐。出生点右边那只鸡腿先别吃，拿它敲一下僵尸，数数地上冒出来几波墓碑。
 
 [Steam 创意工坊 / Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3849918108)
